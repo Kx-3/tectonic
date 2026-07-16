@@ -4,16 +4,17 @@ A private, offline-first markdown editor for the browser. Write locally, autosav
 
 ## Features
 
-- **Distraction-free writing** — large editor surface with live markdown preview
+- **Notion-like writing surface** — markdown renders in place as you edit each block
+- **Floating format toolbar** — headings, bold/italic, lists, quotes, and code
 - **Local autosave** — documents persist in `localStorage` and restore on revisit
-- **Multi-document** — create, switch, and delete documents independently
+- **Multi-document** — create, switch, and delete pages independently
 - **Safe rendering** — `markdown-it` → `highlight.js` → `DOMPurify`
-- **Export** — PDF (`jspdf`), DOCX (`docx`), plus HTML and Markdown downloads
+- **Export modal** — PDF, DOCX, HTML, or Markdown (libraries load on demand)
 - **Themes** — light, dark, and system preference (persisted locally)
 - **Keyboard shortcuts**
   - `Cmd/Ctrl + S` — force save
-  - `Cmd/Ctrl + P` — cycle editor / split / preview
-  - `Cmd/Ctrl + N` — new document
+  - `Cmd/Ctrl + N` — new page
+  - `Cmd/Ctrl + E` — open export
 
 ## Stack
 
@@ -55,13 +56,14 @@ npm run format  # biome format
 ```
 src/
   app/                 # Next.js layout, page, global styles
-  components/          # Editor, Preview, Toolbar, workspace shell
+  components/          # Live editor, floating toolbar, export modal
   hooks/               # useDocument, useAutosave, useTheme
   lib/
+    blocks.ts          # block split/join + format actions
     markdown.ts        # parse + sanitize + highlight
     storage.ts         # local persistence helpers
     download.ts        # browser download helper
-    export/            # PDF / DOCX / HTML orchestration
+    export/            # PDF / DOCX / HTML (lazy-loaded)
     types.ts
 ```
 

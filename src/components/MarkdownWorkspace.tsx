@@ -1,25 +1,24 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { startTransition, useEffect, useRef, useState } from "react";
-import { Editor } from "@/components/Editor";
-import { Preview } from "@/components/Preview";
-import { StatusBar } from "@/components/StatusBar";
+import { FloatingToolbar } from "@/components/FloatingToolbar";
+import { LiveEditor, type LiveEditorApi } from "@/components/LiveEditor";
 import { Toolbar } from "@/components/Toolbar";
 import { useDocument } from "@/hooks/useDocument";
 import { useTheme } from "@/hooks/useTheme";
-import { exportDocument } from "@/lib/export";
-import type { ViewMode } from "@/lib/types";
+import type { FormatAction } from "@/lib/blocks";
+
+// Lazy-load modal shell; export libraries load only when a format is chosen
+const ExportModal = dynamic(
+  () => import("@/components/ExportModal").then((module) => module.ExportModal),
+  { ssr: false },
+);
 
 function countWords(value: string): number {
   const trimmed = value.trim();
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
-}
-
-function nextViewMode(mode: ViewMode): ViewMode {
-  if (mode === "split") return "editor";
-  if (mode === "editor") return "preview";
-  return "split";
 }
 
 export function MarkdownWorkspace() {
@@ -37,10 +36,9 @@ export function MarkdownWorkspace() {
     deleteDocument,
   } = useDocument();
 
-  const [viewMode, setViewMode] = useState<ViewMode>("split");
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const [online, setOnline] = useState(true);
+  const editorApiRef = useRef<LiveEditorApi | null>(null);
 
   const flushRef = useRef(flush);
   const createNewDocumentRef = useRef(createNewDocument);
@@ -70,14 +68,14 @@ export function MarkdownWorkspace() {
         void flushRef.current();
         return;
       }
-      if (key === "p") {
-        event.preventDefault();
-        setViewMode((mode) => nextViewMode(mode));
-        return;
-      }
       if (key === "n") {
         event.preventDefault();
         createNewDocumentRef.current();
+        return;
+      }
+      if (key === "e") {
+        event.preventDefault();
+        setExportOpen(true);
       }
     }
 
@@ -85,37 +83,17 @@ export function MarkdownWorkspace() {
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
 
-  async function handleExport(format: "pdf" | "docx" | "html") {
-    if (!activeDocument) return;
-    setExportError(null);
-    setExporting(true);
-    try {
-      await exportDocument(
-        format,
-        activeDocument.content,
-        activeDocument.title,
-      );
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Export failed. Please try again.";
-      setExportError(message);
-    } finally {
-      setExporting(false);
-    }
+  function handleFormat(action: FormatAction) {
+    editorApiRef.current?.applyFormat(action);
   }
 
   if (!hydrated || !activeDocument || !theme.ready) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-canvas text-ink-muted">
-        <p className="font-serif text-sm tracking-wide">Opening your desk…</p>
+        <p className="text-sm tracking-wide">Opening…</p>
       </div>
     );
   }
-
-  const showEditor = viewMode === "split" || viewMode === "editor";
-  const showPreview = viewMode === "split" || viewMode === "preview";
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -131,56 +109,38 @@ export function MarkdownWorkspace() {
         onDeleteDocument={() => {
           if (
             window.confirm(
-              "Delete this document? This only removes it from this browser.",
+              "Delete this page? This only removes it from this browser.",
             )
           ) {
             deleteDocument(activeDocument.id);
           }
         }}
-        onExportPdf={() => void handleExport("pdf")}
-        onExportDocx={() => void handleExport("docx")}
-        onExportHtml={() => void handleExport("html")}
-        exporting={exporting}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onOpenExport={() => setExportOpen(true)}
         themePreference={theme.preference}
         onToggleTheme={theme.toggleTheme}
         status={status}
         online={online}
+        wordCount={countWords(activeDocument.content)}
       />
 
-      {exportError && (
-        <div
-          role="alert"
-          className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
-        >
-          {exportError}
-        </div>
-      )}
-
-      <main className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col md:flex-row">
-        {showEditor && (
-          <div
-            className={`flex min-h-0 min-w-0 flex-1 flex-col ${
-              showPreview
-                ? "border-b border-edge md:border-r md:border-b-0"
-                : ""
-            }`}
-          >
-            <Editor value={activeDocument.content} onChange={setContent} />
-          </div>
-        )}
-        {showPreview && (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface/40">
-            <Preview content={activeDocument.content} />
-          </div>
-        )}
+      <main className="min-h-0 flex-1 overflow-auto">
+        <LiveEditor
+          key={activeDocument.id}
+          value={activeDocument.content}
+          onChange={setContent}
+          onFormatReady={(api) => {
+            editorApiRef.current = api;
+          }}
+        />
       </main>
 
-      <StatusBar
-        status={status}
-        online={online}
-        wordCount={countWords(activeDocument.content)}
+      <FloatingToolbar onFormat={handleFormat} />
+
+      <ExportModal
+        open={exportOpen}
+        title={activeDocument.title}
+        content={activeDocument.content}
+        onClose={() => setExportOpen(false)}
       />
     </div>
   );

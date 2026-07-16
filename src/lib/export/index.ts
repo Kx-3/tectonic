@@ -2,8 +2,9 @@ import { downloadBlob } from "@/lib/download";
 import { exportToDocx } from "@/lib/export/docx";
 import { exportToPdf } from "@/lib/export/pdf";
 import { renderMarkdown, slugifyFilename } from "@/lib/markdown";
+import type { ExportFormat } from "@/lib/types";
 
-export type ExportFormat = "pdf" | "docx" | "html" | "markdown";
+export type { ExportFormat };
 
 /**
  * Export orchestration: transform → generate → download.

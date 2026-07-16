@@ -2,7 +2,7 @@ export type ThemePreference = "light" | "dark" | "system";
 
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 
-export type ViewMode = "split" | "editor" | "preview";
+export type ExportFormat = "pdf" | "docx" | "html" | "markdown";
 
 export interface DocumentRecord {
   id: string;

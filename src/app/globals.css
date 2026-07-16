@@ -4,31 +4,31 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --canvas: #f6f5f1;
-  --surface: #fffcf7;
-  --surface-hover: #ebe8e1;
-  --ink: #1c1916;
-  --ink-muted: #6b6560;
-  --edge: #ddd8cf;
-  --accent: #2f5d50;
-  --accent-hover: #254a40;
-  --accent-fg: #f7faf8;
-  --code-bg: #efece6;
-  --quote-border: #b8b2a6;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #efefee;
+  --ink: #37352f;
+  --ink-muted: #787774;
+  --edge: #e9e9e7;
+  --accent: #2383e2;
+  --accent-hover: #1a6dc2;
+  --accent-fg: #ffffff;
+  --code-bg: #f7f6f3;
+  --quote-border: #e3e2de;
 }
 
 .dark {
-  --canvas: #121110;
-  --surface: #1a1917;
-  --surface-hover: #262421;
-  --ink: #ece8e2;
-  --ink-muted: #a39e96;
-  --edge: #2f2c28;
-  --accent: #7eb8a4;
-  --accent-hover: #95c9b7;
-  --accent-fg: #102018;
-  --code-bg: #23211e;
-  --quote-border: #4a463f;
+  --canvas: #191919;
+  --surface: #202020;
+  --surface-hover: #2a2a2a;
+  --ink: #d4d4d4;
+  --ink-muted: #9b9b9b;
+  --edge: #2f2f2f;
+  --accent: #529cca;
+  --accent-hover: #6cb0d8;
+  --accent-fg: #0f0f0f;
+  --code-bg: #2a2a2a;
+  --quote-border: #3f3f3f;
 }
 
 @theme inline {
@@ -66,31 +66,135 @@ body {
   font-family: var(--font-writing), ui-serif, Georgia, serif;
 }
 
-/* Soft paper grain — atmosphere without flat fills */
-body::before {
-  content: "";
+.notion-editor {
+  min-height: 60vh;
+}
+
+.notion-block-preview {
+  max-width: none;
+}
+
+.notion-block-preview > *:first-child {
+  margin-top: 0;
+}
+
+.notion-block-preview > *:last-child {
+  margin-bottom: 0;
+}
+
+.notion-placeholder {
+  color: var(--ink-muted);
+  opacity: 0.45;
+  font-style: italic;
+  margin: 0;
+}
+
+/* Active block: kind-matched input so caret height tracks headings / lists */
+.notion-input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--ink);
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-family: var(--font-writing), ui-serif, Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  letter-spacing: normal;
+  font-weight: 400;
+  tab-size: 2;
+}
+
+.notion-input::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.45;
+  font-style: italic;
+}
+
+.notion-input::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.notion-input--heading1 {
+  font-size: 2rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  caret-color: var(--ink);
+}
+
+.notion-input--heading2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.notion-input--heading3 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.notion-input--paragraph {
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.notion-input--bulletList,
+.notion-input--orderedList {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  padding-left: 0.15rem;
+}
+
+.notion-input--quote {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  font-style: italic;
+  color: var(--ink-muted);
+  border-left: 3px solid var(--quote-border);
+  padding-left: 0.9rem;
+}
+
+.notion-input--code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  background: var(--code-bg);
+  border: 1px solid var(--edge);
+  border-radius: 0.35rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.notion-input--divider {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--ink-muted);
+  letter-spacing: 0.2em;
+}
+
+/* Live formatted mirror under the active source (lists / headings / etc.) */
+.notion-live-mirror {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed color-mix(in srgb, var(--edge) 80%, transparent);
+  opacity: 0.92;
+}
+
+.notion-live-mirror .notion-block-preview {
   pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-}
-
-.dark body::before {
-  opacity: 0.06;
-  mix-blend-mode: soft-light;
-}
-
-.editor-surface {
-  caret-color: var(--accent);
 }
 
 .markdown-body {
   max-width: 42rem;
   color: var(--ink);
-  line-height: 1.75;
+  line-height: 1.7;
   font-size: 1.05rem;
 }
 
@@ -103,9 +207,9 @@ body::before {
 .markdown-body h3,
 .markdown-body h4 {
   font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  margin: 1.6em 0 0.55em;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin: 1.1em 0 0.35em;
 }
 
 .markdown-body h1 {
@@ -117,16 +221,14 @@ body::before {
 }
 
 .markdown-body h3 {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 
 .markdown-body p,
-.markdown-body ul,
-.markdown-body ol,
 .markdown-body blockquote,
 .markdown-body pre,
 .markdown-body table {
-  margin: 0 0 1rem;
+  margin: 0 0 0.65rem;
 }
 
 .markdown-body a {
@@ -139,20 +241,61 @@ body::before {
   color: var(--accent-hover);
 }
 
+/* Notion-like lists */
 .markdown-body ul,
 .markdown-body ol {
-  padding-left: 1.35rem;
+  margin: 0.2rem 0 0.75rem;
+  padding-left: 1.65rem;
 }
 
-.markdown-body li + li {
-  margin-top: 0.3rem;
+.markdown-body ul {
+  list-style-type: disc;
+}
+
+.markdown-body ol {
+  list-style-type: decimal;
+}
+
+.markdown-body li {
+  margin: 0.2rem 0;
+  padding-left: 0.2rem;
+  line-height: 1.65;
+}
+
+.markdown-body li::marker {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.markdown-body li > p {
+  margin: 0.1rem 0;
+}
+
+.markdown-body li > ul,
+.markdown-body li > ol {
+  margin: 0.15rem 0 0.25rem;
+}
+
+.markdown-body ul ul {
+  list-style-type: circle;
+}
+
+.markdown-body ul ul ul {
+  list-style-type: square;
+}
+
+.markdown-body ol ol {
+  list-style-type: lower-alpha;
+}
+
+.markdown-body ol ol ol {
+  list-style-type: lower-roman;
 }
 
 .markdown-body blockquote {
   border-left: 3px solid var(--quote-border);
-  padding-left: 1rem;
+  padding-left: 0.9rem;
   color: var(--ink-muted);
-  font-style: italic;
 }
 
 .markdown-body code {
@@ -166,8 +309,8 @@ body::before {
 .markdown-body pre {
   background: var(--code-bg);
   border: 1px solid var(--edge);
-  border-radius: 0.4rem;
-  padding: 0.9rem 1rem;
+  border-radius: 0.35rem;
+  padding: 0.85rem 1rem;
   overflow-x: auto;
 }
 
@@ -199,7 +342,7 @@ body::before {
 .markdown-body hr {
   border: 0;
   border-top: 1px solid var(--edge);
-  margin: 1.75rem 0;
+  margin: 1.5rem 0;
 }
 
 .markdown-body img {
@@ -207,7 +350,6 @@ body::before {
   height: auto;
 }
 
-/* Dark-mode code highlighting overrides for github theme */
 .dark .hljs {
   background: transparent;
   color: #e8e4de;
