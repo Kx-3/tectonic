@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tectonic
 
-## Getting Started
+A private, offline-first markdown editor for the browser. Write locally, autosave to your device, and export to PDF or DOCX — without accounts, cloud sync, or sending your text to a server.
 
-First, run the development server:
+## Features
+
+- **Distraction-free writing** — large editor surface with live markdown preview
+- **Local autosave** — documents persist in `localStorage` and restore on revisit
+- **Multi-document** — create, switch, and delete documents independently
+- **Safe rendering** — `markdown-it` → `highlight.js` → `DOMPurify`
+- **Export** — PDF (`jspdf`), DOCX (`docx`), plus HTML and Markdown downloads
+- **Themes** — light, dark, and system preference (persisted locally)
+- **Keyboard shortcuts**
+  - `Cmd/Ctrl + S` — force save
+  - `Cmd/Ctrl + P` — cycle editor / split / preview
+  - `Cmd/Ctrl + N` — new document
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js 16 (App Router) |
+| UI | React 19, TypeScript, Tailwind CSS v4 |
+| Lint / format | Biome |
+| Markdown | markdown-it |
+| Sanitization | DOMPurify |
+| Code highlighting | highlight.js |
+| PDF export | jspdf (browser) |
+| DOCX export | docx |
+| Icons | lucide-react |
+
+### Library notes
+
+- **jspdf vs pdfkit** — `pdfkit` is excellent for Node streams but is not suitable for in-browser export. Tectonic keeps `pdfkit` in dependencies for stack parity with the reference ecosystem; **all in-app PDF export uses `jspdf` client-side** so document content never leaves the device.
+- **react-icons** is available alongside lucide-react; the UI uses lucide-react for a consistent icon set.
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build   # production build
+npm run start   # run production server
+npm run lint    # biome check
+npm run format  # biome format
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project structure
 
-## Learn More
+```
+src/
+  app/                 # Next.js layout, page, global styles
+  components/          # Editor, Preview, Toolbar, workspace shell
+  hooks/               # useDocument, useAutosave, useTheme
+  lib/
+    markdown.ts        # parse + sanitize + highlight
+    storage.ts         # local persistence helpers
+    download.ts        # browser download helper
+    export/            # PDF / DOCX / HTML orchestration
+    types.ts
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Privacy model
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Editing, preview, autosave, and export all run in the browser
+- Persistence uses `localStorage` under `tectonic:*` keys
+- No authentication and no backend document API
+- Clearing site data will remove local documents
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Accessibility
 
-## Deploy on Vercel
+- Semantic landmarks (`header`, `main`, `footer`, labeled controls)
+- Keyboard-reachable toolbar actions with visible focus rings
+- Screen-reader labels on icon buttons
+- Theme contrast tuned for both light and dark modes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## License
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Private / capstone project unless otherwise noted.

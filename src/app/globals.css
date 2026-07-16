@@ -1,26 +1,255 @@
 @import "tailwindcss";
+@import "highlight.js/styles/github.css" layer(base);
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas: #f6f5f1;
+  --surface: #fffcf7;
+  --surface-hover: #ebe8e1;
+  --ink: #1c1916;
+  --ink-muted: #6b6560;
+  --edge: #ddd8cf;
+  --accent: #2f5d50;
+  --accent-hover: #254a40;
+  --accent-fg: #f7faf8;
+  --code-bg: #efece6;
+  --quote-border: #b8b2a6;
+}
+
+.dark {
+  --canvas: #121110;
+  --surface: #1a1917;
+  --surface-hover: #262421;
+  --ink: #ece8e2;
+  --ink-muted: #a39e96;
+  --edge: #2f2c28;
+  --accent: #7eb8a4;
+  --accent-hover: #95c9b7;
+  --accent-fg: #102018;
+  --code-bg: #23211e;
+  --quote-border: #4a463f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-edge: var(--edge);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-writing);
+  --font-display: var(--font-brand);
+  --font-mono: var(--font-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-ui), ui-sans-serif, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-brand), ui-serif, Georgia, serif;
+}
+
+.font-serif {
+  font-family: var(--font-writing), ui-serif, Georgia, serif;
+}
+
+/* Soft paper grain — atmosphere without flat fills */
+body::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+.dark body::before {
+  opacity: 0.06;
+  mix-blend-mode: soft-light;
+}
+
+.editor-surface {
+  caret-color: var(--accent);
+}
+
+.markdown-body {
+  max-width: 42rem;
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 1.05rem;
+}
+
+.markdown-body > *:first-child {
+  margin-top: 0;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 1.6em 0 0.55em;
+}
+
+.markdown-body h1 {
+  font-size: 2rem;
+}
+
+.markdown-body h2 {
+  font-size: 1.5rem;
+}
+
+.markdown-body h3 {
+  font-size: 1.2rem;
+}
+
+.markdown-body p,
+.markdown-body ul,
+.markdown-body ol,
+.markdown-body blockquote,
+.markdown-body pre,
+.markdown-body table {
+  margin: 0 0 1rem;
+}
+
+.markdown-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.markdown-body a:hover {
+  color: var(--accent-hover);
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 1.35rem;
+}
+
+.markdown-body li + li {
+  margin-top: 0.3rem;
+}
+
+.markdown-body blockquote {
+  border-left: 3px solid var(--quote-border);
+  padding-left: 1rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.markdown-body code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.88em;
+  background: var(--code-bg);
+  padding: 0.12em 0.35em;
+  border-radius: 0.25rem;
+}
+
+.markdown-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--edge);
+  border-radius: 0.4rem;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+}
+
+.markdown-body pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.markdown-body th,
+.markdown-body td {
+  border: 1px solid var(--edge);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+
+.markdown-body th {
+  background: var(--surface-hover);
+}
+
+.markdown-body hr {
+  border: 0;
+  border-top: 1px solid var(--edge);
+  margin: 1.75rem 0;
+}
+
+.markdown-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Dark-mode code highlighting overrides for github theme */
+.dark .hljs {
+  background: transparent;
+  color: #e8e4de;
+}
+
+.dark .hljs-comment,
+.dark .hljs-quote {
+  color: #9a948a;
+}
+
+.dark .hljs-keyword,
+.dark .hljs-selector-tag,
+.dark .hljs-subst {
+  color: #9fd0bc;
+}
+
+.dark .hljs-string,
+.dark .hljs-doctag {
+  color: #e0b88a;
+}
+
+.dark .hljs-number,
+.dark .hljs-literal {
+  color: #c9a0dc;
+}
+
+@media (max-width: 767px) {
+  .markdown-body {
+    font-size: 1rem;
+  }
+
+  .markdown-body h1 {
+    font-size: 1.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
 }
