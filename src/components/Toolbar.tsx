@@ -6,17 +6,17 @@ import {
   FileDown,
   FilePlus2,
   LoaderCircle,
+  PanelLeft,
   Trash2,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import type { DocumentRecord, SaveStatus, ThemePreference } from "@/lib/types";
+import type { SaveStatus, ThemePreference } from "@/lib/types";
 
 type ToolbarProps = {
   title: string;
   onTitleChange: (title: string) => void;
-  documents: DocumentRecord[];
-  activeDocumentId: string;
-  onSelectDocument: (id: string) => void;
+  sidebarOpen: boolean;
+  onToggleSidebar: () => void;
   onNewDocument: () => void;
   onDeleteDocument: () => void;
   onOpenExport: () => void;
@@ -74,9 +74,8 @@ function StatusIndicator({
 export function Toolbar({
   title,
   onTitleChange,
-  documents,
-  activeDocumentId,
-  onSelectDocument,
+  sidebarOpen,
+  onToggleSidebar,
   onNewDocument,
   onDeleteDocument,
   onOpenExport,
@@ -89,25 +88,16 @@ export function Toolbar({
   return (
     <header className="sticky top-0 z-30 border-b border-edge/70 bg-canvas/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-[720px] items-center gap-2 px-4 py-2.5 sm:px-8">
+        <IconButton
+          label={sidebarOpen ? "Hide files sidebar" : "Show files sidebar"}
+          onClick={onToggleSidebar}
+        >
+          <PanelLeft className="size-4" aria-hidden />
+        </IconButton>
+
         <span className="hidden font-display text-base tracking-tight text-ink sm:inline">
           Tectonic
         </span>
-
-        <label className="sr-only" htmlFor="document-switcher">
-          Switch document
-        </label>
-        <select
-          id="document-switcher"
-          value={activeDocumentId}
-          onChange={(event) => onSelectDocument(event.target.value)}
-          className="max-w-[7.5rem] truncate rounded-md border-0 bg-transparent px-1 py-1 text-sm text-ink-muted outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent/30 sm:max-w-[11rem]"
-        >
-          {documents.map((doc) => (
-            <option key={doc.id} value={doc.id}>
-              {doc.title || "Untitled"}
-            </option>
-          ))}
-        </select>
 
         <input
           type="text"

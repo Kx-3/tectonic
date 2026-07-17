@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAutosave } from "@/hooks/useAutosave";
 import {
   createDocument,
+  createFolder,
   extractTitleFromMarkdown,
   getActiveDocument,
   loadAppState,
@@ -73,14 +74,73 @@ export function useDocument() {
     }));
   }
 
-  function createNewDocument(): void {
-    const doc = createDocument({ title: "Untitled", content: "" });
+  function createNewDocument(folderId: string | null = null): string {
+    const doc = createDocument({ title: "Untitled", content: "", folderId });
     setState((prev) => {
       const base = prev ?? loadAppState();
       return {
+        ...base,
         documents: [doc, ...base.documents],
         activeDocumentId: doc.id,
       };
+    });
+    return doc.id;
+  }
+
+  function createNewFolder(
+    name: string,
+    parentId: string | null = null,
+  ): string {
+    const folder = createFolder({ name, parentId });
+    setState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        folders: [...prev.folders, folder],
+      };
+    });
+    return folder.id;
+  }
+
+  function renameFolder(id: string, name: string): void {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        folders: prev.folders.map((folder) =>
+          folder.id === id ? { ...folder, name: trimmed } : folder,
+        ),
+      };
+    });
+  }
+
+  function deleteFolder(id: string): void {
+    setState((prev) => {
+      if (!prev) return prev;
+      const childFolderIds = new Set<string>();
+      const stack = [id];
+      while (stack.length > 0) {
+        const current = stack.pop();
+        if (!current) continue;
+        childFolderIds.add(current);
+        for (const folder of prev.folders) {
+          if (folder.parentId === current) {
+            stack.push(folder.id);
+          }
+        }
+      }
+
+      const folders = prev.folders.filter(
+        (folder) => !childFolderIds.has(folder.id),
+      );
+      const documents = prev.documents.map((doc) =>
+        doc.folderId && childFolderIds.has(doc.folderId)
+          ? { ...doc, folderId: null }
+          : doc,
+      );
+      return { ...prev, folders, documents };
     });
   }
 
@@ -99,19 +159,21 @@ export function useDocument() {
         const replacement = createDocument({ title: "Untitled", content: "" });
         return {
           documents: [replacement],
+          folders: prev.folders,
           activeDocumentId: replacement.id,
         };
       }
       const documents = prev.documents.filter((doc) => doc.id !== id);
       const activeDocumentId =
         prev.activeDocumentId === id ? documents[0].id : prev.activeDocumentId;
-      return { documents, activeDocumentId };
+      return { ...prev, documents, activeDocumentId };
     });
   }
 
   return {
     hydrated,
     documents: state?.documents ?? [],
+    folders: state?.folders ?? [],
     activeDocument,
     status: (hydrated ? status : "idle") as SaveStatus,
     lastSavedAt,
@@ -119,6 +181,9 @@ export function useDocument() {
     setContent,
     setTitle,
     createNewDocument,
+    createNewFolder,
+    renameFolder,
+    deleteFolder,
     selectDocument,
     deleteDocument,
   };
