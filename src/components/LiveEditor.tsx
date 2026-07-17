@@ -1,6 +1,8 @@
 "use client";
 
+import { GripVertical } from "lucide-react";
 import {
+  type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   useDeferredValue,
   useEffect,
@@ -31,19 +33,12 @@ export type LiveEditorApi = {
   focus: () => void;
 };
 
-function BlockPreview({
-  source,
-  previewRef,
-}: {
-  source: string;
-  previewRef?: React.Ref<HTMLDivElement>;
-}) {
+function BlockPreview({ source }: { source: string }) {
   const deferred = useDeferredValue(source);
   const html = renderMarkdown(deferred || " ");
 
   return (
     <div
-      ref={previewRef}
       className="markdown-body notion-block-preview"
       // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized in renderMarkdown
       dangerouslySetInnerHTML={{
@@ -61,6 +56,33 @@ function syncTextareaHeight(el: HTMLTextAreaElement | null) {
   el.style.height = `${Math.max(el.scrollHeight, 40)}px`;
 }
 
+function reorderBlocks(
+  blocks: EditorBlock[],
+  fromIndex: number,
+  toIndex: number,
+): EditorBlock[] {
+  if (fromIndex === toIndex) return blocks;
+  const next = [...blocks];
+  const [moved] = next.splice(fromIndex, 1);
+  let insertAt = toIndex;
+  if (fromIndex < toIndex) insertAt -= 1;
+  next.splice(insertAt, 0, moved);
+  return next;
+}
+
+function remapActiveIndex(
+  activeIndex: number,
+  fromIndex: number,
+  toIndex: number,
+): number {
+  if (activeIndex === fromIndex) {
+    return fromIndex < toIndex ? toIndex - 1 : toIndex;
+  }
+  if (fromIndex < activeIndex && toIndex > activeIndex) return activeIndex - 1;
+  if (fromIndex > activeIndex && toIndex <= activeIndex) return activeIndex + 1;
+  return activeIndex;
+}
+
 export function LiveEditor({
   value,
   onChange,
@@ -71,6 +93,8 @@ export function LiveEditor({
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
+  const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const blocksRef = useRef(blocks);
   const activeIndexRef = useRef(activeIndex);
@@ -138,10 +162,8 @@ export function LiveEditor({
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
-    // Keep caret box in sync when kind (font-size) or content height changes
     el.dataset.blockKind = activeKind;
     el.dataset.blockIndex = String(activeIndex);
-    // Reference content length so height recalculates as lines wrap
     void activeContent.length;
     syncTextareaHeight(el);
   }, [activeContent, activeKind, activeIndex]);
@@ -161,6 +183,43 @@ export function LiveEditor({
       setSelection({ start: len, end: len });
       syncTextareaHeight(el);
     });
+  }
+
+  function handleDragStart(index: number, event: ReactDragEvent) {
+    setDragFromIndex(index);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(index));
+  }
+
+  function handleDragOver(index: number, event: ReactDragEvent) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    if (dragFromIndex !== null && dragFromIndex !== index) {
+      setDropTargetIndex(index);
+    }
+  }
+
+  function handleDrop(index: number, event: ReactDragEvent) {
+    event.preventDefault();
+    if (dragFromIndex === null || dragFromIndex === index) {
+      setDragFromIndex(null);
+      setDropTargetIndex(null);
+      return;
+    }
+    const nextBlocks = reorderBlocks(blocksRef.current, dragFromIndex, index);
+    const nextActive = remapActiveIndex(
+      activeIndexRef.current,
+      dragFromIndex,
+      index,
+    );
+    commit(nextBlocks, nextActive);
+    setDragFromIndex(null);
+    setDropTargetIndex(null);
+  }
+
+  function handleDragEnd() {
+    setDragFromIndex(null);
+    setDropTargetIndex(null);
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
@@ -275,61 +334,84 @@ export function LiveEditor({
       {blocks.map((block, index) => {
         const isActive = index === activeIndex;
         const kind = isActive ? activeKind : detectBlockKind(block.content);
-
-        if (!isActive) {
-          return (
-            <button
-              key={block.id}
-              type="button"
-              data-block-kind={kind}
-              className="notion-block group w-full rounded-sm border border-transparent px-1 py-1 text-left transition-colors hover:bg-surface-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
-              onClick={() => focusBlock(index)}
-            >
-              <BlockPreview source={block.content} />
-            </button>
-          );
-        }
+        const isDragging = dragFromIndex === index;
+        const isDropTarget = dropTargetIndex === index;
 
         return (
           <div
             key={block.id}
-            data-block-kind={kind}
-            className="notion-block notion-block-active rounded-sm px-1 py-1 ring-1 ring-accent/15"
+            className={`notion-block-row group -ml-7 flex items-start gap-0.5 pl-7 sm:-ml-8 sm:pl-8 ${
+              isDragging ? "opacity-40" : ""
+            } ${isDropTarget ? "notion-block-row--drop-target" : ""}`}
+            onDragOver={(event) => handleDragOver(index, event)}
+            onDrop={(event) => handleDrop(index, event)}
           >
-            <label className="sr-only" htmlFor={`block-input-${block.id}`}>
-              Edit block {index + 1}
-            </label>
-            <textarea
-              id={`block-input-${block.id}`}
-              ref={textareaRef}
-              value={block.content}
-              rows={1}
-              spellCheck
-              onChange={(event) => {
-                updateActiveBlock(event.target.value);
-                setSelection({
-                  start: event.target.selectionStart,
-                  end: event.target.selectionEnd,
-                });
-                syncTextareaHeight(event.currentTarget);
-              }}
-              onSelect={(event) => {
-                const target = event.currentTarget;
-                setSelection({
-                  start: target.selectionStart,
-                  end: target.selectionEnd,
-                });
-              }}
-              onKeyDown={onKeyDown}
-              placeholder="Type something…"
-              className={activeInputClass}
-              aria-label="Markdown block editor"
-            />
-            {block.content.trim().length > 0 ? (
-              <div className="notion-live-mirror" aria-hidden="true">
-                <BlockPreview source={block.content} />
-              </div>
-            ) : null}
+            <button
+              type="button"
+              draggable
+              onDragStart={(event) => handleDragStart(index, event)}
+              onDragEnd={handleDragEnd}
+              className="notion-drag-handle mt-1.5 inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-ink-muted/50 opacity-0 transition-opacity hover:bg-surface-hover hover:text-ink-muted active:cursor-grabbing group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              aria-label={`Drag block ${index + 1}`}
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <GripVertical className="size-3.5" aria-hidden />
+            </button>
+
+            <div className="min-w-0 flex-1">
+              {!isActive ? (
+                <button
+                  type="button"
+                  data-block-kind={kind}
+                  className="notion-block w-full rounded-sm border border-transparent px-1 py-1 text-left transition-colors hover:bg-surface-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
+                  onClick={() => focusBlock(index)}
+                >
+                  <BlockPreview source={block.content} />
+                </button>
+              ) : (
+                <div
+                  data-block-kind={kind}
+                  className="notion-block notion-block-active rounded-sm px-1 py-1 ring-1 ring-accent/15"
+                >
+                  <label className="sr-only" htmlFor={`block-input-${block.id}`}>
+                    Edit block {index + 1}
+                  </label>
+                  <div className="notion-block-editor grid [&>*]:col-start-1 [&>*]:row-start-1">
+                    <div
+                      className="notion-block-render pointer-events-none select-none"
+                      aria-hidden="true"
+                    >
+                      <BlockPreview source={block.content} />
+                    </div>
+                    <textarea
+                      id={`block-input-${block.id}`}
+                      ref={textareaRef}
+                      value={block.content}
+                      rows={1}
+                      spellCheck
+                      onChange={(event) => {
+                        updateActiveBlock(event.target.value);
+                        setSelection({
+                          start: event.target.selectionStart,
+                          end: event.target.selectionEnd,
+                        });
+                      }}
+                      onSelect={(event) => {
+                        const target = event.currentTarget;
+                        setSelection({
+                          start: target.selectionStart,
+                          end: target.selectionEnd,
+                        });
+                      }}
+                      onKeyDown={onKeyDown}
+                      placeholder="Type something…"
+                      className={`${activeInputClass} notion-input-overlay`}
+                      aria-label="Markdown block editor"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         );
       })}

@@ -179,16 +179,39 @@ body {
   letter-spacing: 0.2em;
 }
 
-/* Live formatted mirror under the active source (lists / headings / etc.) */
-.notion-live-mirror {
-  margin-top: 0.65rem;
-  padding-top: 0.65rem;
-  border-top: 1px dashed color-mix(in srgb, var(--edge) 80%, transparent);
-  opacity: 0.92;
+/* Single-layer editor: rendered preview stacked under transparent source input */
+.notion-block-editor {
+  align-items: start;
 }
 
-.notion-live-mirror .notion-block-preview {
-  pointer-events: none;
+.notion-block-render {
+  min-height: 2.5rem;
+}
+
+.notion-input-overlay {
+  color: transparent;
+  caret-color: var(--ink);
+  background: transparent;
+  overflow: hidden;
+  resize: none;
+}
+
+.notion-input-overlay::placeholder {
+  color: transparent;
+}
+
+.notion-input-overlay::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: transparent;
+}
+
+.notion-block-row--drop-target > .min-w-0 > .notion-block,
+.notion-block-row--drop-target > .min-w-0 > .notion-block-active {
+  box-shadow: inset 0 2px 0 0 var(--accent);
+}
+
+.notion-drag-handle {
+  touch-action: none;
 }
 
 .markdown-body {

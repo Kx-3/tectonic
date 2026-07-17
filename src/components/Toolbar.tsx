@@ -86,48 +86,52 @@ export function Toolbar({
   wordCount,
 }: ToolbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-edge/70 bg-canvas/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[720px] items-center gap-2 px-4 py-2.5 sm:px-8">
-        <IconButton
-          label={sidebarOpen ? "Hide files sidebar" : "Show files sidebar"}
-          onClick={onToggleSidebar}
-        >
-          <PanelLeft className="size-4" aria-hidden />
-        </IconButton>
+    <header className="sticky top-0 z-30 w-full border-b border-edge/70 bg-canvas/80 backdrop-blur-md">
+      <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 sm:px-8">
+        <div className="flex min-w-0 items-center gap-2 justify-self-start">
+          <IconButton
+            label={sidebarOpen ? "Hide files sidebar" : "Show files sidebar"}
+            onClick={onToggleSidebar}
+          >
+            <PanelLeft className="size-4" aria-hidden />
+          </IconButton>
 
-        <span className="hidden font-display text-base tracking-tight text-ink sm:inline">
-          Tectonic
-        </span>
+          <span className="hidden font-display text-base tracking-tight text-ink sm:inline">
+            Tectonic
+          </span>
+        </div>
 
         <input
           type="text"
           value={title}
           onChange={(event) => onTitleChange(event.target.value)}
-          className="min-w-0 flex-1 truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink outline-none placeholder:text-ink-muted/50 hover:bg-surface-hover/50 focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-accent/25"
+          className="w-full max-w-[min(20rem,42vw)] truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-center text-sm font-medium text-ink outline-none placeholder:text-ink-muted/50 hover:bg-surface-hover/50 focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-accent/25 sm:max-w-xs"
           aria-label="Document title"
           placeholder="Untitled"
         />
 
-        <StatusIndicator
-          status={status}
-          online={online}
-          wordCount={wordCount}
-        />
+        <div className="flex min-w-0 items-center justify-end gap-1 justify-self-end sm:gap-2">
+          <StatusIndicator
+            status={status}
+            online={online}
+            wordCount={wordCount}
+          />
 
-        <IconButton label="New page" onClick={onNewDocument}>
-          <FilePlus2 className="size-4" aria-hidden />
-        </IconButton>
-        <IconButton
-          label="Delete page"
-          onClick={onDeleteDocument}
-          tone="danger"
-        >
-          <Trash2 className="size-4" aria-hidden />
-        </IconButton>
-        <IconButton label="Export" onClick={onOpenExport}>
-          <FileDown className="size-4" aria-hidden />
-        </IconButton>
-        <ThemeToggle preference={themePreference} onToggle={onToggleTheme} />
+          <IconButton label="New page" onClick={onNewDocument}>
+            <FilePlus2 className="size-4" aria-hidden />
+          </IconButton>
+          <IconButton
+            label="Delete page"
+            onClick={onDeleteDocument}
+            tone="danger"
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </IconButton>
+          <IconButton label="Export" onClick={onOpenExport}>
+            <FileDown className="size-4" aria-hidden />
+          </IconButton>
+          <ThemeToggle preference={themePreference} onToggle={onToggleTheme} />
+        </div>
       </div>
     </header>
   );

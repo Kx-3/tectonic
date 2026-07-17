@@ -5,6 +5,7 @@ import {
   Outfit,
   Source_Serif_4,
 } from "next/font/google";
+import { DevAgentation } from "@/components/DevAgentation";
 import "./globals.css";
 
 const brand = Fraunces({
@@ -72,7 +73,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: themeBootScript }}
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+        {process.env.NODE_ENV === "development" ? <DevAgentation /> : null}
+      </body>
     </html>
   );
 }
